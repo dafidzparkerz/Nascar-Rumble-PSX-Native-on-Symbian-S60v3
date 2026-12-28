@@ -1,0 +1,12 @@
+#!/bin/bash
+# mk.sh GAME: builds build/GAME/run, the game on the PC (static 32 bit Linux, NDK compiler), out of engine/, games/GAME and build/GAME/files (the disc's files)
+G=$1; cd "$(dirname "$(readlink -f "$0")")/.."; [ -f games/$G/game.json ] || { echo "no game $G in games/"; exit 1; }; [ -e build/$G/files ] || { echo "first: tools/prepare.sh $G <disc>"; exit 1; }
+export N=$(ls -d ~/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin | tail -1) B=build/$G; export GAMEDIR=games/$G; mkdir -p $B/gen $B/pc $B/pc2
+K=$({ grep -ohE '\b(HA?|HW|ROUTE2?)\(\w+' engine/src/{rt,cd,ds}.c engine/any/*.c games/$G/*.c; cat tools/rec.py tools/psyqid.py games/$G/game.json games/$G/branch.txt games/$G/hot.txt 2>/dev/null; ls -l $B/files/; } | md5sum)      # translated again only when something about it has changed
+[ "$K" = "$(cat $B/rec.key 2>/dev/null)" ] || { rm -f $B/rec.key; python3 -I tools/rec.py games/$G $B/files engine/src $B/gen > $B/rec.log 2>&1 || { tail $B/rec.log; exit 1; }; echo "$K" > $B/rec.key; }
+export W="-w -O1 -g -fno-pic -fno-omit-frame-pointer -fno-strict-aliasing -fwrapv -Wno-int-conversion -Wno-incompatible-function-pointer-types -I$GAMEDIR -I$B/gen -Iengine/src $DEFS"
+one() { o=$B/pc/$(basename $1 .c).o; [ -f $o ] && [ -z "$(find $1 $(case $1 in build/*/gen/*) echo engine/src/rec.h engine/src/gte.h engine/src/gteops.h;; *) echo engine/src/*.h engine/src/cd.c engine/src/disc.c engine/any/*.c engine/src/ds.c $GAMEDIR/*.[ch] $B/gen/lib.h;; esac) tools/mk.sh -newer $o 2>/dev/null)" ] && return; case $1 in engine/src/*) X="-DPCTEST -ffreestanding -fno-builtin -nostdinc -Iengine/src/shim -fsigned-char";; build/*) X=-fno-builtin;; esac; rm -f $o; touch $o.s; if $N/i686-linux-android21-clang $W $X -std=gnu99 -c $1 -o $o.t; then touch -r $o.s $o.t; mv $o.t $o; fi; rm -f $o.s $o.t; }; export -f one
+C="rt gpu gte spu film state popup rumble cdz"; ls $B/gen/*.c $(for x in $C; do echo engine/src/$x.c; done) engine/pc/main.c | xargs -P $(nproc) -I{} bash -c 'one {}' 2>&1 | grep -E 'error' | head -30
+S=$(for x in $C; do echo $B/pc/$x.o; done); T=$(ls $B/gen/*.c | sed "s|.*/\(.*\)\.c|$B/pc/\1.o|"); echo "const unsigned g_buildId = 0x$(cat $S $T | md5sum | head -c 8);" > $B/pc2/id.c; $N/i686-linux-android21-clang -c $B/pc2/id.c -o $B/pc2/id.o
+ld -m elf_i386 -r -T engine/src/state.ld -o $B/pc2/core.o $S $B/pc2/id.o; rm -f $B/run
+$N/i686-linux-android21-clang -static -Wl,-Tdata=0x0c000000 $B/pc2/core.o $B/pc/main.o $T -lm -o $B/run 2>&1 | grep -E 'error|>>>' | head -${LN:-40}; ls -la $B/run

@@ -1,0 +1,19 @@
+{
+ "title": "NASCAR Rumble",
+ "id": "SLUS-01068",
+ "exe": "SLUS_010.68",
+ "disc": "cd",
+ "textstart": "80010030",
+ "textend": "800a9bf4",
+ "hwbase": "4000",
+ "names": {
+  "8009f900": "CdSyncCallback",
+  "8009f920": "CdReadyCallback",
+  "8009c4e0": "toupper",
+  "8009ce40": "_card_auto"
+ },
+ "more": [
+  "any/cdx.c",
+  "any/mdec.c"
+ ]
+}

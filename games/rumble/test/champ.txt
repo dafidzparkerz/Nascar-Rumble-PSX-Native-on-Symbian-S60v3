@@ -1,0 +1,18 @@
+330 X 5
+380 X 5
+430 X 5
+480 DOWN 4
+510 shot
+530 X 5
+590 shot
+620 X 5
+680 shot
+710 X 5
+770 shot
+800 X 5
+860 shot
+890 X 5
+950 shot
+990 X 700
+1200 shots 100 4
+1700 end

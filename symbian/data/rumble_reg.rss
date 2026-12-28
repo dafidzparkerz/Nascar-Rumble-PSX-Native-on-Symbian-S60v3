@@ -1,0 +1,5 @@
+#include <appinfo.rh>
+#include <rumble.rsg>
+UID2 KUidAppRegistrationResourceFile
+UID3 0xE0A7B01B
+RESOURCE APP_REGISTRATION_INFO { app_file = "rumble"; localisable_resource_file = "\\resource\\apps\\rumble"; localisable_resource_id = R_RUMBLE_INFO; }
